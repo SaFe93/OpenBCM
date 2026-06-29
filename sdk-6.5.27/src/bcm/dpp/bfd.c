@@ -4441,8 +4441,11 @@ int bcm_petra_bfd_endpoint_create(int unit, bcm_bfd_endpoint_info_t *endpoint_in
                     }
                 }
 
-                /*in case of BFD echo or bfd ipv4 single hop extended mode we don't use The OAM classification the PMF does it*/
-                if (!(endpoint_info_lcl->flags & BCM_BFD_ECHO) && !is_1_hop_extended && !is_m_hop_extended) {
+                /*in case of BFD echo or bfd ipv4 single hop extended mode we don't use The OAM classification the PMF does it.
+                  Exception: Jericho BFD single-hop FLP requires include_tcam_in_result_a=1, so OAM Classifier must be set up
+                  even in extended mode to give OAMP the MEP context needed to run the BFD state machine.*/
+                if (!(endpoint_info_lcl->flags & BCM_BFD_ECHO) && !is_m_hop_extended &&
+                    (!is_1_hop_extended || SOC_IS_JERICHO(unit))) {
                     SOC_PPC_OAM_LIF_PROFILE_DATA_clear(&profile_data);
 
                     if (BCM_GPORT_IS_TRAP(endpoint_info_lcl->remote_gport)) {
@@ -5247,7 +5250,7 @@ int bcm_petra_bfd_endpoint_destroy(int unit, bcm_bfd_endpoint_t endpoint) {
 
     if (!is_oamp_server
         && (mep_db_entry.diag_profile!=0xf /* diag profile will be 0xf only for BFD ECHO.*/)
-        && !is_single_hop_extended
+        && (!is_single_hop_extended || SOC_IS_JERICHO(unit))
         && !is_m_hop_extended) {
 
         /* Free profile */
